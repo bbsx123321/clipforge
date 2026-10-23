@@ -322,6 +322,16 @@ export const broadcastCountdown = (seconds: number): void => {
   }
 }
 
+/** 向全部窗口广播倒计时数字（含控制条：渲染端据此预启动音频采集/同步待录态）。
+ *  0 = 倒计时中止（用户取消或开录失败），接收方据此释放预启动资源。 */
+export const broadcastCountdownAll = (seconds: number): void => {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed()) {
+      win.webContents.send(IPC.recordCountdown, seconds)
+    }
+  }
+}
+
 /** 显示/隐藏控制条窗口（托盘恢复、录制结束后回显） */
 export const showControlWindow = (visible: boolean): void => {
   const win = controlWindow

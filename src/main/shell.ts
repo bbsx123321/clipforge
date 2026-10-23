@@ -7,7 +7,7 @@ import { translator, type Lang } from '../shared/strings'
 import { DEFAULT_HOTKEYS } from '../core/hotkeys'
 import { currentPhase, pauseRecording, resumeRecording, startRecording, stopRecording } from './record-controller'
 import {
-  broadcastCountdown,
+  broadcastCountdownAll,
   closeCountdownWindow,
   createCountdownWindow,
   hasCountdownWindow,
@@ -83,7 +83,7 @@ export const updateTrayState = (appRoot: string, phase: RecordPhase): void => {
 /** 倒计时中每秒广播数字；走完自动开录并隐藏控制条到托盘 */
 const tickCountdown = (appRoot: string): void => {
   if (countdownSeconds > 0) {
-    broadcastCountdown(countdownSeconds)
+    broadcastCountdownAll(countdownSeconds)
     countdownSeconds -= 1
     return
   }
@@ -115,6 +115,7 @@ const beginRecordingAfterCountdown = async (
   const result: StartRecordingResult = await startRecording(settings)
   if (!result.ok) {
     log.error(`[shell] 倒计时后启动录制失败：${result.error}`)
+    broadcastCountdownAll(0)
     showControlWindow(true)
     return
   }
@@ -136,13 +137,14 @@ export const armRecording = (appRoot: string, settings: RecordSettings): StartRe
   countdownSeconds = COUNTDOWN_FROM - 1
   createCountdownWindow()
   countdownTimer = setInterval(() => tickCountdown(appRoot), 1000)
-  setTimeout(() => broadcastCountdown(COUNTDOWN_FROM), 150)
+  setTimeout(() => broadcastCountdownAll(COUNTDOWN_FROM), 150)
   return { ok: true, sessionId: 'pending' }
 }
 
-/** 取消倒计时（未开录） */
+/** 取消倒计时（未开录）；广播 0 让渲染端释放预启动的音频采集 */
 export const cancelArm = (): void => {
   clearCountdown()
+  broadcastCountdownAll(0)
 }
 
 /** 倒计时是否进行中（外部用于避免重复 arm） */

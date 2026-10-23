@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { DisplayInfo, HotkeyConfig, OutputDirInfo, RecordPhase, RecordMode, RecordingSummary, RecordSettings } from '../../shared/types'
 import { translator, type Lang } from '../../shared/strings'
 import { DEFAULT_HOTKEYS } from '../../core/hotkeys'
@@ -99,15 +99,19 @@ export const App = (): JSX.Element => {
     }
   }, [phase])
 
-  // phase → recording（含倒计时结束自动开录）：立即启动音频采集，与视频起点对齐
-  useEffect(() => {
-    if (phase !== 'recording' || audioHandleRef.current !== undefined) {
+  // 音频采集预启动（幂等）：倒计时一开始就建立设备链（麦克风/系统声枚举可达数秒），
+  // 若等 phase=recording 才启动会丢开头几秒音频。倒计时期间产生的 PCM 由主进程丢弃
+  // （WAV 写入器尚未创建），phase 变 recording 后的第一块起自然落盘，起点与视频对齐。
+  const audioStartingRef = useRef<boolean>(false)
+  const ensureAudioCapture = useCallback((): void => {
+    if (audioHandleRef.current !== undefined || audioStartingRef.current) {
       return
     }
     const wantAudio: boolean = settings.captureSystemAudio || settings.captureMicrophone
     if (!wantAudio) {
       return
     }
+    audioStartingRef.current = true
     void (async () => {
       try {
         const result: AudioCaptureResult = await startAudioCapture({
@@ -117,14 +121,39 @@ export const App = (): JSX.Element => {
           onMicChunk: (chunk) => window.api.sendMicAudioChunk(chunk)
         })
         audioHandleRef.current = result.handle
+        window.api.log({ level: 'info', message: '音频采集就绪（预启动）' })
         if (result.warnings.length > 0) {
           window.api.log({ level: 'warn', message: result.warnings.join('；') })
         }
       } catch (error) {
         window.api.log({ level: 'error', message: `音频采集失败，本次仅录视频：${toErrorMessage(error)}` })
+      } finally {
+        audioStartingRef.current = false
       }
     })()
-  }, [phase, settings])
+  }, [settings])
+
+  // 订阅倒计时数字：开始（3/2/1）→ 预启动音频并进入待录态；0 = 中止（取消/开录失败）→ 释放预启动资源。
+  // 按钮与 F10 两条开录路径的倒计时都经此事件，音频预启动时机完全统一。
+  useEffect(() => {
+    const unsubscribe = window.api.onCountdown((seconds: number) => {
+      if (seconds > 0) {
+        setArmed(true)
+        ensureAudioCapture()
+        return
+      }
+      setArmed(false)
+      void releaseAudio()
+    })
+    return unsubscribe
+  }, [ensureAudioCapture])
+
+  // 兜底：倒计时期间音频没建好（慢设备）而 phase 已到 recording 时继续等待建立
+  useEffect(() => {
+    if (phase === 'recording') {
+      ensureAudioCapture()
+    }
+  }, [phase, ensureAudioCapture])
 
   // 设置变化即上报主进程（F10 快捷键入口开录时使用最新设置）
   useEffect(() => {
