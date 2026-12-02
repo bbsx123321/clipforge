@@ -2,7 +2,7 @@
 
 Windows 桌面应用：屏幕录制、轻量剪辑、语音识别字幕一体化。技术栈：Electron + TypeScript + React 19 + Tailwind CSS v4 + FFmpeg + whisper.cpp。
 
-架构方案与评审记录见 [discuss/architecture-plan.md](discuss/architecture-plan.md)。官网：https://clipforge-bhg.pages.dev/
+架构方案与评审记录见 [discuss/architecture-plan.md](discuss/architecture-plan.md)。官网：https://clipforge.bg0.top
 
 ## 功能总览
 
