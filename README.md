@@ -25,6 +25,8 @@ bash scripts/smoke.sh            # 冒烟验证：自动整屏录制 10 秒并�
 bash scripts/pack.sh             # 打包 Windows exe（NSIS 安装器 + 便携版 → dist/）
 bash scripts/download-ffmpeg.sh  # 兜底：下载 FFmpeg 到 resources/ffmpeg/（PATH 已有 ffmpeg 7.x 时无需）
 bash scripts/download-whisper.sh # 兜底：下载 whisper.cpp + base 模型到 resources/whisper/（字幕识别）
+bash scripts/site/login.sh       # 首次部署官网前：登录官网所在的 Cloudflare 账号（浏览器授权一次，与其他项目互不影响）
+bash scripts/site/deploy.sh      # 部署推广官网（store/site/）到 Cloudflare Pages；发新版改完版本信息后执行
 ```
 
 专项冒烟（自带检查点，退出码 0 即全部通过，明细见 `logs/main.log`）：
