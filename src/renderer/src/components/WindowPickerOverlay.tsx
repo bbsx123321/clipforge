@@ -2,6 +2,7 @@ import type { JSX } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import type { WindowProbe } from '../../../shared/types'
+import { routeScaleFactor } from '../../../shared/routes'
 import { useT } from '../i18n'
 
 /**
@@ -10,20 +11,12 @@ import { useT } from '../i18n'
  * 窗口矩形为「所属显示器内物理像素」，显示时按缩放比换算回逻辑像素。
  */
 
-/** 从 hash 读取显示器缩放比 */
-const parseScaleFactor = (hash: string): number => {
-  const match = /window\?scale=([0-9.]+)/.exec(hash)
-  const raw = match?.[1]
-  const value = raw === undefined ? Number.NaN : Number(raw)
-  return Number.isFinite(value) && value > 0 ? value : 1
-}
-
 /** hover 探查节流间隔 */
 const PROBE_INTERVAL_MS: number = 90
 
 export const WindowPickerOverlay = (): JSX.Element => {
   const { t } = useT()
-  const scaleFactor = useMemo(() => parseScaleFactor(window.location.hash), [])
+  const scaleFactor = useMemo(() => routeScaleFactor(window.location.hash), [])
   const [probe, setProbe] = useState<WindowProbe | undefined>(undefined)
   const [tried, setTried] = useState<boolean>(false)
   const probingRef = useRef<boolean>(false)
@@ -77,6 +70,7 @@ export const WindowPickerOverlay = (): JSX.Element => {
 
   return (
     <div
+      data-view="overlay-window"
       className="h-full w-full cursor-crosshair select-none bg-black/25"
       onMouseMove={handleMouseMove}
       onClick={handleClick}

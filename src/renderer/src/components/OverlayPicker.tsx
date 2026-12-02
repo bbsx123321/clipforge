@@ -2,6 +2,7 @@ import type { JSX } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import type { RegionRect } from '../../../shared/types'
+import { routeScaleFactor } from '../../../shared/routes'
 import { useT } from '../i18n'
 
 type Point = {
@@ -10,14 +11,6 @@ type Point = {
 }
 
 const MIN_RECT_SIZE: number = 8
-
-/** 从 hash 读取显示器缩放比（主进程在打开覆盖层时注入） */
-export const parseScaleFactor = (hash: string): number => {
-  const match = /overlay\?scale=([0-9.]+)/.exec(hash)
-  const raw = match?.[1]
-  const value = raw === undefined ? Number.NaN : Number(raw)
-  return Number.isFinite(value) && value > 0 ? value : 1
-}
 
 /** 两点归一化为正矩形（纯函数） */
 export const normalizeRect = (a: Point, b: Point): RegionRect => ({
@@ -30,7 +23,7 @@ export const normalizeRect = (a: Point, b: Point): RegionRect => ({
 /** 区域选区覆盖层：全屏透明遮罩，拖拽画框，Esc 取消 */
 export const OverlayPicker = (): JSX.Element => {
   const { t } = useT()
-  const scaleFactor = useMemo(() => parseScaleFactor(window.location.hash), [])
+  const scaleFactor = useMemo(() => routeScaleFactor(window.location.hash), [])
   const [start, setStart] = useState<Point | undefined>(undefined)
   const [current, setCurrent] = useState<Point | undefined>(undefined)
 
@@ -78,6 +71,7 @@ export const OverlayPicker = (): JSX.Element => {
 
   return (
     <div
+      data-view="overlay-region"
       className="h-full w-full cursor-crosshair select-none bg-cyan-300/5"
       onMouseDown={onMouseDown}
       onMouseMove={onMouseMove}

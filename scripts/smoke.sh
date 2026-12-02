@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# 冒烟验证：构建后以 --smoke 参数启动应用，自动整屏录制 10 秒并校验产物时长
+# 冒烟验证：构建后以 --smoke 参数启动应用，自动整屏录制 10 秒并校验产物时长。
+# 带参数时改为运行指定的冒烟流程（如 --smoke-overlay / --smoke-region / --smoke-subtitle），
+# 这些流程自带检查点，直接以退出码判定成败。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -9,6 +11,13 @@ fi
 
 echo "[smoke] 构建产物……"
 npm run build
+
+if [ "$#" -gt 0 ]; then
+  echo "[smoke] 运行指定冒烟流程：$*（退出码即成败，检查点见 logs/main.log）"
+  npx electron . "$@"
+  echo "[smoke] 通过（$*）"
+  exit 0
+fi
 
 echo "[smoke] 启动冒烟录制（约 15 秒）……"
 npx electron . --smoke

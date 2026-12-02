@@ -1,12 +1,14 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { AsrStatus, EditProjectFile, EditSegment, SubtitleCue, SubtitleStyle } from '../../shared/types'
+import { DEFAULT_SUBTITLE_STYLE } from '../../shared/subtitle-style'
 
 /**
  * 字幕工程文件读写（每个视频分段一份，session 目录下与视频同名 .edit.json）：
  * - 读：逐字段运行时校验，任何损坏字段回退默认（绝不阻塞编辑器打开）
  * - 写：整体重写 JSON（缩进 2）
  * 同时承载剪辑片段持久化（关闭编辑器后再打开恢复进度）。
+ * 本模块依赖 Node 文件系统，仅供主进程使用——渲染端请从 shared/subtitle-style.ts 取样式默认值。
  */
 
 /** 工程文件名：screen-001.mp4 → screen-001.edit.json */
@@ -16,16 +18,6 @@ export const editProjectFileName = (videoFile: string): string =>
 /** 工程文件绝对路径 */
 export const editProjectFilePath = (sessionDir: string, videoFile: string): string =>
   path.join(sessionDir, editProjectFileName(videoFile))
-
-/** 默认字幕样式：黑底白字、底部、字号 5% 视频高、边距 8% */
-export const DEFAULT_SUBTITLE_STYLE: SubtitleStyle = {
-  fontSizePct: 5,
-  position: 'bottom',
-  marginPct: 8,
-  textOpacity: 1,
-  boxEnabled: true,
-  boxOpacity: 0.6
-}
 
 const clampNumber = (value: number, min: number, max: number): number =>
   Math.min(Math.max(value, min), max)

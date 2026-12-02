@@ -27,11 +27,15 @@ bash scripts/download-ffmpeg.sh  # 兜底：下载 FFmpeg 到 resources/ffmpeg/�
 bash scripts/download-whisper.sh # 兜底：下载 whisper.cpp + base 模型到 resources/whisper/（字幕识别）
 ```
 
-字幕全链路冒烟（TTS 合成语音 → 识别 → 编辑器 → 三方式导出）：
+专项冒烟（自带检查点，退出码 0 即全部通过，明细见 `logs/main.log`）：
 
 ```bash
-npx electron . --smoke-subtitle   # 退出码 0 = 全部检查点通过（需先跑 download-whisper.sh）
+bash scripts/smoke.sh --smoke-overlay    # 覆盖层：真实打开区域选区 / 窗口选择 / 倒计时 / 红框窗口，校验路由与组件挂载，并模拟拖拽选区
+bash scripts/smoke.sh --smoke-subtitle   # 字幕全链路：TTS 合成语音 → 识别 → 编辑器读取 → 三方式导出（需先跑 download-whisper.sh）
+bash scripts/dev.sh --smoke-overlay      # 同一流程改在开发模式（dev server 加载）下运行，用于核对 dev 与打包行为一致
 ```
+
+开发时另有单测把关两处容易漂移的契约：`tests/routes.test.ts`（主进程开窗地址 ↔ 渲染端视图路由，单一真源在 `src/shared/routes.ts`）与 `tests/renderer-boundary.test.ts`（渲染端模块图不得混入 Node 内置模块 / 主进程专用包）。
 
 ## 发布 exe
 

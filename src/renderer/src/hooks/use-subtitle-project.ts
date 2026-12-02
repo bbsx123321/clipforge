@@ -7,7 +7,7 @@ import type {
   SubtitleCue,
   SubtitleStyle
 } from '../../../shared/types'
-import { DEFAULT_SUBTITLE_STYLE } from '../../../core/subtitles/edit-project-io'
+import { DEFAULT_SUBTITLE_STYLE } from '../../../shared/subtitle-style'
 import { addCue, clearAllCues, nextCueId, removeCue, updateCueText, updateCueTime } from '../../../core/subtitles/cue-ops'
 
 /**

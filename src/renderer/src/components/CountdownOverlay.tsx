@@ -16,7 +16,7 @@ export const CountdownOverlay = (): JSX.Element => {
   }, [])
 
   return (
-    <div className="flex h-full w-full select-none flex-col items-center justify-center bg-transparent">
+    <div data-view="countdown" className="flex h-full w-full select-none flex-col items-center justify-center bg-transparent">
       <div className="flex h-44 w-44 items-center justify-center rounded-full bg-neutral-900/70 ring-2 ring-red-500/70 shadow-2xl shadow-red-900/40 backdrop-blur-md">
         <span key={seconds} className="countdown-pop text-8xl font-bold tabular-nums text-white drop-shadow-lg">
           {String(seconds)}

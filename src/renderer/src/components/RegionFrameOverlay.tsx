@@ -39,7 +39,7 @@ export const RegionFrameOverlay = (): JSX.Element => {
   const { t } = useT()
   const rect = parseRegionFrameParams(window.location.hash)
   return (
-    <div className="h-full w-full select-none bg-transparent">
+    <div data-view="region-frame" className="h-full w-full select-none bg-transparent">
       <div
         className="absolute border-red-500 shadow-[0_0_0_1px_rgba(0,0,0,0.35)]"
         style={{

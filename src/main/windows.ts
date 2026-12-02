@@ -1,18 +1,23 @@
 import { BrowserWindow, screen } from 'electron'
 import path from 'node:path'
 import { IPC } from '../shared/ipc-channels'
+import { ROUTE } from '../shared/routes'
 
 /** preload 脚本（electron-vite ESM 构建输出为 .mjs） */
 const PRELOAD_PATH: string = path.join(import.meta.dirname, '../preload/index.mjs')
 
-/** 按运行环境加载渲染页面：dev 走 electron-vite dev server，prod 走 app:// 自定义协议（file:// 下 worklet/fetch 不可用） */
-const loadRenderer = (win: BrowserWindow, hash: string): void => {
+/**
+ * 按运行环境加载渲染页面：dev 走 electron-vite dev server，prod 走 app:// 自定义协议（file:// 下 worklet/fetch 不可用）。
+ * 两种环境都必须把视图路径放在 '#' 之后——渲染端按 hash 路由选视图（契约见 shared/routes.ts）。
+ * dev 下若拼成路径（如 …/countdown）页面虽能回退到 index.html，但 hash 为空，所有覆盖层都会变成控制条。
+ */
+const loadRenderer = (win: BrowserWindow, route: string): void => {
   const devUrl: string | undefined = process.env['ELECTRON_RENDERER_URL']
   if (devUrl !== undefined) {
-    void win.loadURL(`${devUrl}/${hash}`)
+    void win.loadURL(`${devUrl}/#${route}`)
     return
   }
-  void win.loadURL(`app://bundle/index.html#${hash}`)
+  void win.loadURL(`app://bundle/index.html#${route}`)
 }
 
 /** 按运行环境加载产物根的静态页面（如 beacon.html；不带 hash 路由） */
@@ -51,7 +56,7 @@ export const createControlWindow = (): BrowserWindow => {
   // 屏幕捕获保护（WDA_EXCLUDEFROMCAPTURE）：悬浮条对用户可见，但不会被桌面复制捕获录进视频
   win.setContentProtection(true)
   win.on('ready-to-show', () => win.show())
-  loadRenderer(win, '/')
+  loadRenderer(win, ROUTE.control)
   controlWindow = win
   win.on('closed', () => {
     controlWindow = undefined
@@ -79,8 +84,14 @@ export const ownWindowHandles = (): readonly string[] => {
   return handles
 }
 
-/** 创建全屏透明覆盖层窗口（区域选区 / 窗口捕获选择共用，仅覆盖主显示器） */
-export const createOverlayWindow = (view: 'region' | 'window'): void => {
+/** 覆盖层种类 → hash 路由（两种覆盖层共用一个开窗函数；路由名只在此处与渲染端共享的契约里出现） */
+const OVERLAY_ROUTE: Record<'region' | 'window', string> = {
+  region: ROUTE.overlayRegion,
+  window: ROUTE.overlayWindow
+}
+
+/** 创建全屏透明覆盖层窗口（区域选区 / 窗口捕获选择共用，仅覆盖主显示器）；返回窗口供诊断流程探查 */
+export const createOverlayWindow = (view: 'region' | 'window'): BrowserWindow => {
   closeOverlay()
   const { workArea, scaleFactor } = screen.getPrimaryDisplay()
   const win = new BrowserWindow({
@@ -104,9 +115,10 @@ export const createOverlayWindow = (view: 'region' | 'window'): void => {
   win.on('closed', () => {
     overlayWindow = undefined
   })
-  // 缩放比传给覆盖层组件，用于物理/逻辑像素换算
-  loadRenderer(win, `/${view}?scale=${String(scaleFactor)}`)
+  // 缩放比经查询串传给覆盖层组件，用于物理/逻辑像素换算
+  loadRenderer(win, `${OVERLAY_ROUTE[view]}?scale=${String(scaleFactor)}`)
   overlayWindow = win
+  return win
 }
 
 /** 获取当前覆盖层窗口（选区/窗口选择共用；可能不存在） */
@@ -145,8 +157,8 @@ export const setControlWindowBounds = (bounds: { readonly x: number; readonly y:
   }
 }
 
-/** 创建倒计时覆盖层：全屏透明置顶、点击穿透、不抢焦点，仅显示 3-2-1 大数字 */
-export const createCountdownWindow = (): void => {
+/** 创建倒计时覆盖层：全屏透明置顶、点击穿透、不抢焦点，仅显示 3-2-1 大数字；返回窗口供诊断流程探查 */
+export const createCountdownWindow = (): BrowserWindow => {
   closeCountdownWindow()
   const { workArea } = screen.getPrimaryDisplay()
   const win = new BrowserWindow({
@@ -175,8 +187,9 @@ export const createCountdownWindow = (): void => {
   win.on('closed', () => {
     countdownWindow = undefined
   })
-  loadRenderer(win, '/countdown')
+  loadRenderer(win, ROUTE.countdown)
   countdownWindow = win
+  return win
 }
 
 /** 关闭倒计时覆盖层（幂等） */
@@ -203,9 +216,9 @@ export type LogicalRegion = {
 /**
  * 创建「录制区域红色描边」覆盖层：全屏透明、点击穿透、置顶，
  * 物理像素区域换算为逻辑像素后经 hash 传给渲染层描边。
- * 物理分辨率（pw/ph）同时传递用于角标展示。
+ * 物理分辨率（pw/ph）同时传递用于角标展示。返回窗口供诊断流程探查。
  */
-export const createRegionFrameWindow = (physicalRegion: LogicalRegion, physicalSize: LogicalRegion): void => {
+export const createRegionFrameWindow = (physicalRegion: LogicalRegion, physicalSize: LogicalRegion): BrowserWindow => {
   closeRegionFrameWindow()
   const { workArea, scaleFactor } = screen.getPrimaryDisplay()
   const toLogical = (value: number): number => Math.round(value / scaleFactor)
@@ -244,8 +257,9 @@ export const createRegionFrameWindow = (physicalRegion: LogicalRegion, physicalS
     `pw=${String(Math.round(physicalSize.width))}`,
     `ph=${String(Math.round(physicalSize.height))}`
   ].join('&')
-  loadRenderer(win, `/region-frame?${query}`)
+  loadRenderer(win, `${ROUTE.regionFrame}?${query}`)
   regionFrameWindow = win
+  return win
 }
 
 /** 关闭区域描边覆盖层（幂等） */

@@ -12,6 +12,7 @@ import { runRegionVerboseFlow, runSpawnMatrixFlow, runWindowHoverFlow, runWindow
 import { runManageFlow } from './flows/smoke-manage'
 import { runI18nFlow } from './flows/smoke-i18n'
 import { runSubtitleFlow } from './flows/smoke-subtitle'
+import { runOverlayFlow } from './flows/smoke-overlay'
 import { runStoreShotsFlow } from './flows/screenshot'
 import { createTray, disposeShell, handlePhaseForShell, primeHotkeys, registerGlobalShortcuts, setShellLang } from './shell'
 import { registerAppProtocol, registerAppSchemePrivileges } from './media-protocol'
@@ -188,6 +189,8 @@ if (gotInstanceLock) {
       void runI18nFlow()
     } else if (process.argv.includes('--smoke-subtitle')) {
       void runSubtitleFlow(ffmpegPath, ffprobePath)
+    } else if (process.argv.includes('--smoke-overlay')) {
+      void runOverlayFlow()
     } else if (process.argv.includes('--smoke-audio')) {
       void runSmokeAudioFlow()
     } else if (isSmokeMode) {

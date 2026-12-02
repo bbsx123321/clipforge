@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseWhisperJson, toAss, toSrt } from '../src/core/subtitles/subtitle-serialize'
-import { DEFAULT_SUBTITLE_STYLE } from '../src/core/subtitles/edit-project-io'
+import { DEFAULT_SUBTITLE_STYLE } from '../src/shared/subtitle-style'
 import type { SubtitleCue } from '../src/shared/types'
 
 const cue = (id: string, startSec: number, endSec: number, text: string): SubtitleCue => ({
